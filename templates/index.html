@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>♔ Chess Accounting & Warehouse ♕</title>
+  <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-exp.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/spectre.css/dist/spectre-icons.min.css">
+  <style>
+    body {
+      font-family: 'Merryweather', serif;
+      background: linear-gradient(to bottom right, #f0d9b5, #b58863);
+      color: #333;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 { text-align: center; font-size: 3rem; color: #654321; text-shadow: 2px 2px 4px #FFD700; margin-bottom: 50px; }
+    .card { background: #fff8dc; border-radius: 15px; padding: 20px; border: 2px solid #654321; box-shadow: 0 5px 15px rgba(0,0,0,0.3); transition: transform 0.3s, box-shadow 0.3s; }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .card-title { font-size: 1.8rem; font-weight: bold; color: #654321; }
+    .columns { margin-top: 20px; }
+    .btn { font-weight: bold; font-size: 1.2rem; border-radius: 15px; padding: 10px 20px; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.2); transition: transform 0.3s, box-shadow 0.3s; }
+    .btn:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+    .btn-primary { background-color: #654321; }
+    .btn-success { background-color: #FFD700; color: #333; }
+    .btn-warning { background-color: #b58863; }
+    .form-section { margin-top: 40px; background: #f0d9b5; padding: 25px; border-radius: 15px; border: 2px solid #654321; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .form-input, .form-select { border-radius: 8px; border: 2px solid #654321; padding: 10px; font-weight: bold; font-size: 1rem; background: #fff; color: #333; }
+    .form-input:focus, .form-select:focus { border-color: #FFD700; box-shadow: 0 0 10px #FFD700; }
+    footer { margin-top: 50px; text-align: center; }
+    .toast { padding: 10px; margin: 10px 0; border-radius: 8px; }
+    .toast-success { background: #ffd700; color: #333; }
+    .toast-error { background: #f00; color: #fff; }
+  </style>
+</head>
+<body>
+  <header><h1>♔ Warehouse Accounting System ♕</h1></header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="toast toast-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="columns">
+    <div class="column col-6">
+      <div class="card"><div class="card-header"><div class="card-title">Current Stock Level ♙</div></div><div class="card-body"><p id="stock-level">{{ stock }} items</p></div></div>
+    </div>
+    <div class="column col-6">
+      <div class="card"><div class="card-header"><div class="card-title">Account Balance ♔</div></div><div class="card-body"><p id="account-balance">{{ "%.2f"|format(balance) }} $</p></div></div>
+    </div>
+  </div>
+
+  <div class="columns form-section">
+    <div class="column col-4"><button class="btn btn-primary btn-block" onclick="showForm('purchase-form')">Purchase ♟</button></div>
+    <div class="column col-4"><button class="btn btn-success btn-block" onclick="showForm('sale-form')">Sale ♖</button></div>
+    <div class="column col-4"><button class="btn btn-warning btn-block" onclick="showForm('balance-form')">Balance Change ♕</button></div>
+  </div>
+
+  <div class="form-section">
+    <form id="purchase-form" action="/" method="POST" style="display:none;">
+      <h4>Purchase Product ♟</h4>
+      <input type="hidden" name="form_type" value="purchase">
+      <div class="form-group"><label>Product Name</label><input class="form-input" type="text" name="product_name" required></div>
+      <div class="form-group"><label>Unit Price ($)</label><input class="form-input" type="number" name="unit_price" min="0" step="0.01" required></div>
+      <div class="form-group"><label>Number of Pieces</label><input class="form-input" type="number" name="quantity" min="1" required></div>
+      <button type="submit" class="btn btn-primary btn-block">Submit Purchase ♟</button>
+    </form>
+
+    <form id="sale-form" action="/" method="POST" style="display:none;">
+      <h4>Sell Product ♖</h4>
+      <input type="hidden" name="form_type" value="sale">
+      <div class="form-group"><label>Product Name</label><input class="form-input" type="text" name="product_name" required></div>
+      <div class="form-group"><label>Unit Price ($)</label><input class="form-input" type="number" name="unit_price" min="0" step="0.01" required></div>
+      <div class="form-group"><label>Number of Pieces</label><input class="form-input" type="number" name="quantity" min="1" required></div>
+      <button type="submit" class="btn btn-success btn-block">Submit Sale ♖</button>
+    </form>
+
+    <form id="balance-form" action="/" method="POST" style="display:none;">
+      <h4>Change Account Balance ♕</h4>
+      <input type="hidden" name="form_type" value="balance">
+      <div class="form-group"><label>Type of Operation</label><select class="form-select" name="operation_type" required><option value="">Select</option><option value="add">Add</option><option value="subtract">Subtract</option></select></div>
+      <div class="form-group"><label>Amount ($)</label><input class="form-input" type="number" name="amount" min="0" step="0.01" required></div>
+      <button type="submit" class="btn btn-warning btn-block">Update Balance ♕</button>
+    </form>
+  </div>
+
+  <footer><a href="/history" class="btn btn-link">View History ♘</a></footer>
+
+  <script>
+    function showForm(formId) {
+      document.getElementById('purchase-form').style.display = 'none';
+      document.getElementById('sale-form').style.display = 'none';
+      document.getElementById('balance-form').style.display = 'none';
+      document.getElementById(formId).style.display = 'block';
+    }
+  </script>
+</body>
+</html>
